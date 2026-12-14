@@ -18,7 +18,9 @@ types their name. No password is stored in this repo.
 
 ## Using it
 
-- **Priority follow-up:** priority contacts not reached in 30+ days (adjustable), or never.
+- **Follow-ups:** open to-dos for a contact ("send the portfolio"), with or without a due date, until
+  someone checks them off; add them here, from a contact's card, or as the next step when logging a
+  contact. Below them, priority contacts not reached in 30+ days (adjustable), or never.
 - **Calendar:** month or week view of planned events (lunches, meetings, industry events), logged
   contacts, and Jobsite Schedule tasks that involve a directory contact. A planned event counts as
   contact with the people on it once its date has passed.

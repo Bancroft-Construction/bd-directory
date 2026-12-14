@@ -17,7 +17,8 @@ follow-up list, and last-contact dates picked up from the Jobsite Schedule.
 ## Data
 
 - Records are in Supabase table `public.bd_docs`, created by `supabase/setup.sql`: `contacts/<id>`,
-  `events/<id>` (calendar: title, date, time, type, location, contactIds, notes) and `settings/main`
+  `events/<id>` (calendar: title, date, time, type, location, contactIds, notes), `followups/<id>`
+  (contactId, text, optional due, done, doneAt, doneBy, createdBy) and `settings/main`
   (follow-up threshold, ignored schedule suggestions). Row-level security allows only the BD login.
 - The Jobsite Schedule's table `sched_docs` (collections `items`, `projects`) is **read only** from here.
   Never write to it from this page.
@@ -49,3 +50,19 @@ repo, so serve that repo at the root to see it.
 The page uses the Bancroft brand palette (Marble #FFFCFA, Stone #E7E3DD, Copper #8A5D3B, Granite #252928) in
 the `:root` variables. The calendar grid (`.cal`) is the exception: it stays white with traditional colors
 (blue events, green logged contacts, gray schedule tasks, red today) in light and dark mode.
+
+## Editing in the Directory tab
+
+Name, firm, title, category, email and phone are edited right in the Directory table (`.ed` inputs).
+`saveCell()` saves one field when you leave the cell (Enter saves, Esc undoes) without redrawing the
+table, so tabbing through cells keeps your place; counts and sorting catch up on the next redraw.
+Clicking anywhere else on a row (and any check-in row on the Follow-ups tab) opens the full contact form.
+
+## Follow-ups
+
+The first tab ("Follow-ups") is the dashboard: open follow-ups (to-dos for a contact, due date optional)
+on top, then priority contacts due for a check-in. An open follow-up stays until it's checked off; dated ones
+sort first by due date, then undated ones oldest first. They can be added from that tab, from a contact's
+card, or as the "next step" when logging a contact (which can also tick off open ones). Checking one off
+does not count as contact. Deleting a contact deletes its follow-ups.
+The click handler ignores clicks inside inputs, selects and links so they don't open the form.

@@ -72,6 +72,7 @@ textarea{width:100%;min-height:70px;resize:vertical}
 .kpi .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .kpi .v{font-family:var(--f-display);font-size:30px;font-weight:700;line-height:1.1}
 .kpi.alert .v{color:var(--bad)}
+.kpi-sub{font-family:var(--f-body);font-size:13px;font-weight:600;margin-left:8px}
 
 /* tabs */
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -102,6 +103,19 @@ td.num,th.num{text-align:right}
 .tag.arch{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
 .tag.past{background:var(--good-soft);border-color:transparent;color:var(--good)}
 .tag.soon{background:var(--panel-2)}
+/* Directory: cells edit in place (saved when you leave the cell); clicking the rest of a row opens the full form */
+tr.click{cursor:pointer}
+tr.click:hover>td{background:var(--panel-2)}
+table.dir{min-width:1080px}
+table.dir td.edc{padding:5px 4px}
+table.dir .ed{width:100%;min-width:0;min-height:32px;border:1px solid transparent;background:transparent;border-radius:5px;padding:4px 6px;font:inherit;color:inherit;cursor:text}
+table.dir select.ed{cursor:pointer;min-width:112px}
+table.dir .ed[data-f=phone]{min-width:118px}
+table.dir .ed:hover{border-color:var(--line);background:var(--panel)}
+table.dir .ed:focus{border-color:var(--accent);background:var(--panel);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+table.dir .ed.nm{font-weight:600}
+table.dir .ed.saved{border-color:var(--good);background:var(--good-soft)}
+table.dir .ed::placeholder{color:var(--line)}
 .days.over{color:var(--bad);font-weight:600}
 .empty{padding:28px 10px;text-align:center;color:var(--muted)}
 .note{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--muted)}
@@ -198,6 +212,17 @@ dialog::backdrop{background:rgba(37,41,40,.45)}
 .ac-list li[aria-selected=true]{background:var(--accent-soft)}
 .ac-list li .hint{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-list .none{color:var(--muted);cursor:default}
+/* follow-ups (to-dos with an optional due date) */
+.sechead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.fu-check{width:20px;height:20px;cursor:pointer;accent-color:var(--good);margin:2px 0 0}
+.fu-text{font-weight:600;white-space:pre-wrap}
+tr.fu-done .fu-text{text-decoration:line-through;color:var(--muted);font-weight:500}
+.due.over{color:var(--bad);font-weight:600}
+.due.soon{color:var(--warn);font-weight:600}
+.fu-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.fu-list li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel-2)}
+.fu-list li .t{flex:1;min-width:0;font-size:14px}
+.fu-list label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex:1;min-width:0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;z-index:200;box-shadow:var(--shadow)}
 @media print{.tabs,.actions,.bar,#toast,.star,.no-print{display:none!important}.panel{border:0;padding:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -239,7 +264,7 @@ dialog::backdrop{background:rgba(37,41,40,.45)}
   <div class="summary" id="kpis"></div>
 
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="followup">Priority follow-up<span class="n" id="nFollow"></span></button>
+    <button class="tab" role="tab" data-tab="followup">Follow-ups<span class="n" id="nFollow"></span></button>
     <button class="tab" role="tab" data-tab="calendar">Calendar</button>
     <button class="tab" role="tab" data-tab="directory">Directory<span class="n" id="nDir"></span></button>  </div>
   <section class="panel" id="view" role="tabpanel"></section>
@@ -262,6 +287,7 @@ dialog::backdrop{background:rgba(37,41,40,.45)}
       <div class="fld" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="c_pri"> ★ Priority contact</label></div>
       <div class="fld full"><label for="c_notes">Notes</label><textarea id="c_notes"></textarea></div>
     </div>
+    <div id="cFuWrap"><div class="lab" style="display:flex;justify-content:space-between;align-items:center;gap:8px">Open follow-ups<button type="button" class="btn sm" id="cFuAdd">+ Add follow-up</button></div><ul class="fu-list" id="cFu"></ul></div>
     <div id="cHistWrap"><div class="lab">Contact history</div><ul class="hist" id="cHist"></ul></div>
   </div>
   <footer>
@@ -277,9 +303,23 @@ dialog::backdrop{background:rgba(37,41,40,.45)}
   <div class="body"><div class="grid2">
     <div class="fld"><label for="l_date">Date</label><input type="date" id="l_date" required></div>
     <div class="fld"><label for="l_how">How</label><input type="text" id="l_how" placeholder="e.g. Coffee, Email, Site walk"></div>
-    <div class="fld full"><label for="l_note">Note</label><textarea id="l_note" placeholder="What came up, next step…"></textarea></div>
-  </div></div>
+    <div class="fld full"><label for="l_note">Note</label><textarea id="l_note" placeholder="What came up…"></textarea></div>
+    <div class="fld full" id="lOpenWrap"><span class="lab" style="margin:6px 0 2px">Open follow-ups: tick any this took care of</span><ul class="fu-list" id="lOpen"></ul></div>
+    <div class="fld full"><label for="l_next">Next step (optional)</label><input type="text" id="l_next" placeholder="e.g. Send the Harbor Residence photos"></div>
+    <div class="fld"><label for="l_nextDue">Next step due (optional)</label><input type="date" id="l_nextDue"></div>
+  </div><p class="hint" style="margin:12px 0 0">A next step goes on the Follow-ups list until someone checks it off.</p></div>
   <footer><button type="button" class="btn" data-act="closeDlg">Cancel</button><button class="btn primary" value="save">Save</button></footer>
+</form></dialog>
+<!-- follow-up (a to-do for a contact; due date optional) -->
+<dialog id="dFu"><form class="dlg" method="dialog" id="fFu">
+  <header><div><div class="eyebrow">Follow-up</div><h2 id="fuTitle">New follow-up</h2></div><button type="button" class="btn ghost sm" data-act="closeDlg" aria-label="Close">✕</button></header>
+  <div class="body"><div class="grid2">
+    <div class="fld full"><label for="fu_who">Who (from the directory)</label><input type="text" id="fu_who" placeholder="Type a name or firm, then pick from the list"></div>
+    <div class="fld full"><label for="fu_text">What needs to happen</label><textarea id="fu_text" placeholder="e.g. Send portfolio, ask about the spring kitchen project, intro to our estimator"></textarea></div>
+    <div class="fld"><label for="fu_due">Due (optional)</label><input type="date" id="fu_due"></div>
+    <div class="fld" style="justify-content:flex-end"><label class="check" id="fuDoneWrap"><input type="checkbox" id="fu_done"> Done</label></div>
+  </div><p class="hint" style="margin:12px 0 0">Stays on the Follow-ups list until it's checked off, with or without a due date.</p></div>
+  <footer><button type="button" class="btn danger left" id="fuDel">Delete</button><button type="button" class="btn" data-act="closeDlg">Cancel</button><button class="btn primary" value="save">Save</button></footer>
 </form></dialog>
 <!-- calendar event -->
 <dialog id="dEvent"><form class="dlg" method="dialog" id="fEvent">
@@ -349,6 +389,12 @@ const demoStore=(()=>{
     {title:"AIA holiday party",date:iso(8),time:"18:00",type:"Industry event",location:"Boston",contactIds:[idOf("Dana Reyes"),idOf("Lee Park")]},
     {title:"Portfolio presentation – Northfield Interiors",date:iso(4),time:"10:00",type:"Presentation",location:"Their office",contactIds:[idOf("Sam Ortiz")]}
   ].map(e=>{const id=rid();return [id,Object.assign({id,notes:""},e)]}));
+  mem.followups=new Map([
+    {contactId:idOf("Dana Reyes"),text:"Send Harbor Residence photos and project sheet",due:iso(-2),createdBy:"Demo",createdAt:Date.now()-8*864e5},
+    {contactId:idOf("Sam Ortiz"),text:"Ask who is handling the spring kitchen projects",due:"",createdBy:"Demo",createdAt:Date.now()-4*864e5},
+    {contactId:idOf("Priya Shah"),text:"Introduce to our estimator",due:iso(5),createdBy:"Demo",createdAt:Date.now()-864e5},
+    {contactId:idOf("Lee Park"),text:"Thank-you note after the AIA panel",due:"",done:true,doneAt:Date.now()-2*864e5,doneBy:"Demo",createdBy:"Demo",createdAt:Date.now()-10*864e5}
+  ].map(f=>{const id=rid();return [id,Object.assign({id},f)]}));
   const sched={projects:[{id:"p1",name:"Sample – Harbor Residence"},{id:"p2",name:"Sample – Maple St Renovation"}],
     items:[{id:"i1",projectId:"p1",kind:"task",name:"Site walk with architect",sub:"Harbor Line Architects",start:iso(-12),end:iso(-12)},
       {id:"i2",projectId:"p1",kind:"task",name:"Plumbing - Finish",sub:"Acme Plumbing",start:iso(-5),end:iso(-2)},
@@ -374,7 +420,7 @@ const F=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ============================================================ state */
-const S={contacts:[],events:[],settings:{id:"main",threshold:30,ignored:[]},sched:{items:[],projects:[]},schedErr:"",
+const S={contacts:[],events:[],followups:[],showDone:false,settings:{id:"main",threshold:30,ignored:[]},sched:{items:[],projects:[]},schedErr:"",
   tab:"followup",q:"",cat:"",filt:"",sort:"firm",rows:[],D:new Map(),matched:new Map(),
   cal:{mode:"month",anchor:null,sel:null,show:{log:true,sched:true}}};
 try{const c=JSON.parse(localStorage.getItem("bd.cal")||"null");if(c){S.cal.mode=c.mode==="week"?"week":"month";Object.assign(S.cal.show,c.show||{})}}catch(e){}
@@ -426,6 +472,15 @@ const display=c=>c.name||c.firm||"(no name)";
 const due=c=>{const d=S.D.get(c.id);return d.days==null||d.days>=thr()};
 function followups(){return S.contacts.filter(c=>c.priority&&c.status!=="Needs review"&&due(c))
   .sort((a,b)=>{const x=S.D.get(a.id).days,y=S.D.get(b.id).days;return (y==null?1e9:y)-(x==null?1e9:x)||display(a).localeCompare(display(b))})}
+/* follow-ups: to-dos for a contact ("send the portfolio"), collection "followups". The due date is optional:
+   an open follow-up stays on the Follow-ups tab until it is checked off, dated or not. Dated ones come first
+   (soonest first), then undated ones (oldest first). Checking one off does not count as contact. */
+const openFu=()=>S.followups.filter(f=>!f.done).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")||(a.createdAt||0)-(b.createdAt||0));
+const fuFor=id=>openFu().filter(f=>f.contactId===id);
+const fuOver=f=>!f.done&&f.due&&f.due<TODAY_ISO;
+const isoOf=ms=>ms?localISO(new Date(ms)):"";
+function dueCell(f){if(!f.due)return '<span class="hint">No date</span>';const n=dnum(f.due)-TODAY;
+  return '<span class="mono due'+(n<0?" over":n<=3?" soon":"")+'">'+fmtD(f.due)+'</span><div class="hint">'+(n<0?(-n)+(n===-1?" day":" days")+" overdue":n===0?"Today":n===1?"Tomorrow":"In "+n+" days")+"</div>"}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
 function fail(e){console.error(e);const m=(e&&e.message)||String(e);
   toast(/JWT|row-level|permission|not authorized/i.test(m)?"Your sign-in expired. Reload and sign in again.":/bd_docs/.test(m)&&/exist|schema cache/i.test(m)?"The directory table isn't set up yet (see README).":"Couldn't save: "+m)}
@@ -438,31 +493,50 @@ function daysCell(c){const d=S.D.get(c.id);return d.days==null?'<span class="hin
 function render(){
   compute();
   if(!["followup","calendar","directory"].includes(S.tab))S.tab="followup";
-  const fu=followups(),review=S.contacts.filter(c=>c.status==="Needs review").length;
+  const fu=followups(),ofu=openFu(),over=ofu.filter(fuOver).length,review=S.contacts.filter(c=>c.status==="Needs review").length;
   const recent=S.contacts.filter(c=>{const d=S.D.get(c.id);return d.days!=null&&d.days<30}).length;
   document.getElementById("meta").textContent=S.contacts.length+" contacts · "+new Set(S.contacts.map(c=>firmKey(c.firm).toLowerCase()).filter(Boolean)).size+" firms"+(DEMO?" · DEMO DATA":"");
   document.getElementById("kpis").innerHTML=
-    kpi("Contacts",S.contacts.length)+kpi("Priority",S.contacts.filter(c=>c.priority).length)+
-    kpi("Priority due for follow-up",fu.length,fu.length>0)+kpi("Contacted in last 30 days",recent)+kpi("Needs review",review);
-  document.getElementById("nFollow").textContent=fu.length;
+    kpi("Open follow-ups",ofu.length+(over?'<span class="kpi-sub">'+over+" overdue</span>":""),over>0)+
+    kpi("Priority due for a check-in",fu.length,fu.length>0)+kpi("Contacted in last 30 days",recent)+
+    kpi("Contacts",S.contacts.length)+kpi("Priority",S.contacts.filter(c=>c.priority).length)+kpi("Needs review",review);
+  document.getElementById("nFollow").textContent=ofu.length+fu.length;
   document.getElementById("nDir").textContent=S.contacts.length;
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.tab===S.tab)));
   const b=document.getElementById("banner");b.hidden=!S.schedErr;b.textContent=S.schedErr;
   const v=document.getElementById("view");
-  v.innerHTML=S.tab==="directory"?viewDirectory():S.tab==="calendar"?viewCalendar():viewFollow(fu);
+  v.innerHTML=S.tab==="directory"?viewDirectory():S.tab==="calendar"?viewCalendar():viewFu(ofu)+viewFollow(fu);
   if(S.tab==="directory"){const q=document.getElementById("q");if(q&&render.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
   render.focusQ=false;
 }
 const kpi=(k,v,alert)=>'<div class="kpi'+(alert?" alert":"")+'"><div class="k">'+k+'</div><div class="v">'+v+"</div></div>";
 
-function viewFollow(fu){
+function fuRow(f){const c=byId(f.contactId);
+  const meta=f.done?"Done"+(f.doneBy?" by "+f.doneBy:"")+(f.doneAt?" · "+fmtD(isoOf(f.doneAt)):""):"Added"+(f.createdBy?" by "+f.createdBy:"")+(f.createdAt?" · "+fmtD(isoOf(f.createdAt)):"");
+  return '<tr class="click'+(f.done?" fu-done":"")+'" data-act="editFu" data-id="'+f.id+'"><td style="width:34px"><input type="checkbox" class="fu-check" data-fu="'+f.id+'"'+(f.done?" checked":"")+' aria-label="'+(f.done?"Reopen: ":"Mark done: ")+esc(f.text)+'"></td>'+
+    '<td><div class="fu-text">'+esc(f.text)+'</div><div class="hint">'+esc(meta)+"</div></td>"+
+    '<td>'+(c?'<button class="rowlink" data-act="edit" data-id="'+c.id+'">'+esc(display(c))+'</button><div class="hint">'+esc(c.name?c.firm||"":"")+"</div>":'<span class="hint">(removed contact)</span>')+"</td>"+
+    '<td>'+(f.done?"":dueCell(f))+'</td><td class="num">'+(c&&!f.done?'<button class="btn sm" data-act="log" data-id="'+c.id+'">Log contact</button>':"")+"</td></tr>";
+}
+function viewFu(ofu){
+  const done=S.followups.filter(f=>f.done&&(!f.doneAt||Date.now()-f.doneAt<30*DAY)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  let h='<div class="section"><div class="sechead"><h2>Open follow-ups</h2><button class="btn sm primary" data-act="newFu">+ Add follow-up</button></div>'+
+    '<p class="hint">Things someone said they\'d do for a contact. A due date is optional; each one stays here until it\'s checked off.</p>';
+  if(!ofu.length)h+='<div class="empty">Nothing open. Add one here, from a contact\'s card, or as the “next step” when you log a contact.</div>';
+  else{h+='<div class="tw"><table><thead><tr><th></th><th>Follow-up</th><th>Contact</th><th>Due</th><th></th></tr></thead><tbody>';
+    for(const f of ofu)h+=fuRow(f);h+="</tbody></table></div>"}
+  if(done.length){h+='<p style="margin:10px 0 0"><button class="btn ghost sm" data-act="toggleDone" aria-expanded="'+S.showDone+'">'+(S.showDone?"Hide":"Show")+" completed in the last 30 days ("+done.length+")</button></p>";
+    if(S.showDone){h+='<div class="tw"><table><tbody>';for(const f of done)h+=fuRow(f);h+="</tbody></table></div>"}}
+  return h+'</div><div class="section"><h2>Priority contacts due for a check-in</h2>';
+}
+function viewFollow(fu){ // closes the section viewFu() opened
   const pri=S.contacts.filter(c=>c.priority).length;
   let h='<div class="bar"><label class="check" style="font-weight:500">Follow up when it\'s been <input type="number" id="thr" min="1" max="365" value="'+thr()+'" style="width:72px"> days or more</label></div>';
-  if(!pri)return h+'<div class="empty">No one is marked priority yet.<br>Open the <b>Directory</b> tab and click the ☆ next to the people you want to stay in touch with.</div>';
-  if(!fu.length)return h+'<div class="empty">Everyone on the priority list has been contacted in the last '+thr()+' days.</div>';
+  if(!pri)return h+'<div class="empty">No one is marked priority yet.<br>Open the <b>Directory</b> tab and click the ☆ next to the people you want to stay in touch with.</div></div>';
+  if(!fu.length)return h+'<div class="empty">Everyone on the priority list has been contacted in the last '+thr()+' days.</div></div>';
   h+='<div class="tw"><table><thead><tr><th>Contact</th><th>Category</th><th>Last contact</th><th class="num">Days since</th><th></th></tr></thead><tbody>';
-  for(const c of fu)h+='<tr><td>'+nameCell(c)+'</td><td>'+catTag(c)+'</td><td>'+lastCell(c)+'</td><td class="num">'+daysCell(c)+'</td><td class="num"><button class="btn sm" data-act="log" data-id="'+c.id+'">Log contact</button></td></tr>';
-  return h+"</tbody></table></div>";
+  for(const c of fu)h+='<tr class="click" data-act="edit" data-id="'+c.id+'"><td>'+nameCell(c)+'</td><td>'+catTag(c)+'</td><td>'+lastCell(c)+'</td><td class="num">'+daysCell(c)+'</td><td class="num"><button class="btn sm" data-act="log" data-id="'+c.id+'">Log contact</button></td></tr>';
+  return h+"</tbody></table></div></div>";
 }
 function nameCell(c){
   return '<button class="rowlink" data-act="edit" data-id="'+c.id+'">'+esc(display(c))+'</button>'+(c.status==="Needs review"?' <span class="tag review">Needs review</span>':"")+
@@ -491,10 +565,16 @@ function viewDirectory(){
     '<span class="hint">'+list.length+" shown</span></div>";
   if(!S.contacts.length)return h+'<div class="empty">The directory is empty. Click <b>Import list</b> to bring in the master list, or <b>+ Add contact</b>.</div>';
   if(!list.length)return h+'<div class="empty">No contacts match.</div>';
-  h+='<div class="tw"><table><thead><tr><th style="width:34px"><span class="sr" hidden>Priority</span></th><th>Contact</th><th>Category</th><th>Email / phone</th><th>Last contact</th><th class="num">Days</th><th></th></tr></thead><tbody>';
+  h+='<p class="hint" style="margin:0 0 8px">Click a cell to change it; it saves when you leave the cell (Enter saves, Esc undoes). Click elsewhere on a row for notes, status and history.</p>';
+  const ed=(c,f,type,ph,cls)=>'<input type="'+type+'" class="ed'+(cls?" "+cls:"")+'" data-id="'+c.id+'" data-f="'+f+'" value="'+esc(c[f]||"")+'" title="'+esc(c[f]||"")+'" placeholder="'+ph+'" aria-label="'+ph+'" autocomplete="off">';
+  const cats=["","Architect","Designer","Other"];
+  h+='<div class="tw"><table class="dir"><thead><tr><th style="width:34px"><span class="sr" hidden>Priority</span></th><th style="width:15%">Name</th><th style="width:15%">Firm</th><th style="width:13%">Title</th><th style="width:128px">Category</th><th style="width:17%">Email</th><th style="width:120px">Phone</th><th>Last contact</th><th class="num">Days</th><th></th></tr></thead><tbody>';
   for(const c of list){
-    h+='<tr><td><button class="star" data-act="star" data-id="'+c.id+'" aria-pressed="'+!!c.priority+'" title="'+(c.priority?"Priority: click to remove":"Mark as priority")+'">'+(c.priority?"★":"☆")+'</button></td>'+
-      '<td>'+nameCell(c)+'</td><td>'+catTag(c)+'</td><td>'+(c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+"</a>":"")+(c.phone?'<div class="hint">'+esc(c.phone)+"</div>":"")+'</td>'+
+    h+='<tr class="click" data-act="edit" data-id="'+c.id+'"><td><button class="star" data-act="star" data-id="'+c.id+'" aria-pressed="'+!!c.priority+'" title="'+(c.priority?"Priority: click to remove":"Mark as priority")+'">'+(c.priority?"★":"☆")+'</button></td>'+
+      '<td class="edc">'+ed(c,"name","text","Name","nm")+(c.status==="Needs review"?'<span class="tag review" style="margin:2px 6px 0">Needs review</span>':"")+'</td>'+
+      '<td class="edc">'+ed(c,"firm","text","Firm")+'</td><td class="edc">'+ed(c,"title","text","Title")+'</td>'+
+      '<td class="edc"><select class="ed" data-id="'+c.id+'" data-f="category" aria-label="Category">'+cats.map(v=>'<option value="'+v+'"'+((c.category||"")===v?" selected":"")+">"+(v||"—")+"</option>").join("")+'</select></td>'+
+      '<td class="edc">'+ed(c,"email","email","Email")+'</td><td class="edc">'+ed(c,"phone","tel","Phone")+'</td>'+
       '<td>'+lastCell(c)+'</td><td class="num">'+daysCell(c)+'</td><td class="num"><button class="btn sm" data-act="log" data-id="'+c.id+'">Log</button></td></tr>';
   }
   return h+"</tbody></table></div>";
@@ -667,10 +747,16 @@ function openContact(c,preset){
   [["c_name","name"],["c_firm","firm"],["c_title","title"],["c_cat","category"],["c_email","email"],["c_phone","phone"],["c_web","website"],["c_ref","referral"],["c_status","status"],["c_notes","notes"]].forEach(([f,k])=>F(f).value=editing[k]||(k==="status"?"Active":""));
   F("c_pri").checked=!!editing.priority;
   F("cDel").hidden=!c;F("cDel").classList.remove("armed");F("cDel").textContent="Delete";F("cLog").hidden=!c;
-  renderHist();F("dContact").showModal();(c?F("c_notes"):F("c_name")).focus();
+  renderCFu();renderHist();F("dContact").showModal();(c?F("c_notes"):F("c_name")).focus();
+}
+const fuItem=f=>'<li><label><input type="checkbox" class="fu-check" data-fu="'+f.id+'"'+(f.done?" checked":"")+'><span class="t"><b>'+esc(f.text)+'</b><div class="hint">'+(f.due?"Due "+fmtD(f.due)+(fuOver(f)?" · overdue":""):"No due date")+(f.createdBy?" · added by "+esc(f.createdBy):"")+"</div></span></label></li>";
+function renderCFu(){
+  const list=fuFor(editing.id);F("cFuWrap").hidden=!byId(editing.id);
+  F("cFu").innerHTML=list.length?list.map(fuItem).join(""):'<li><span class="t hint">Nothing open.</span></li>';
 }
 function renderHist(){
   const d=S.D.get(editing.id),ev=[];
+  S.followups.filter(f=>f.done&&f.contactId===editing.id).forEach(f=>ev.push({date:isoOf(f.doneAt),html:"<b>Follow-up done</b> · "+esc(f.text)+(f.doneBy?'<div class="hint">Checked off by '+esc(f.doneBy)+"</div>":"")}));
   (editing.touches||[]).forEach(t=>ev.push({date:t.date,html:"<b>"+esc(t.how||"Contact")+"</b>"+(t.note?" · "+esc(t.note):"")+(t.by?'<div class="hint">Logged by '+esc(t.by)+"</div>":""),del:t.id}));
   S.events.filter(x=>(x.contactIds||[]).includes(editing.id)).forEach(x=>ev.push({date:x.date,html:"<b>"+esc(x.type||"Event")+"</b> · "+esc(x.title)+(x.location?" · "+esc(x.location):"")+'<div class="hint">Calendar'+(x.date>TODAY_ISO?" · planned":"")+"</div>"}));
   if(d)d.hits.forEach(h=>ev.push({date:h.start,html:"<b>Schedule</b> · "+esc(h.name)+(h.project?" · "+esc(h.project):"")+'<div class="hint">Matched by '+h.how+(h.date?"":" · upcoming")+"</div>"}));
@@ -688,19 +774,68 @@ F("fContact").addEventListener("submit",async e=>{
 });
 F("cDel").addEventListener("click",async()=>{
   const b=F("cDel");if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Click again to delete";return}
-  try{await store.del("contacts",editing.id);S.contacts=S.contacts.filter(c=>c.id!==editing.id);F("dContact").close();render();toast("Contact deleted")}catch(er){fail(er)}
+  try{
+    const id=editing.id,mine=S.followups.filter(f=>f.contactId===id);
+    await store.del("contacts",id);for(const f of mine)await store.del("followups",f.id);
+    S.contacts=S.contacts.filter(c=>c.id!==id);S.followups=S.followups.filter(f=>f.contactId!==id);F("dContact").close();render();toast("Contact deleted")
+  }catch(er){fail(er)}
 });
 F("cLog").addEventListener("click",()=>{const id=editing.id;F("dContact").close();openLog(id)});
+F("cFuAdd").addEventListener("click",()=>{const id=editing.id;F("dContact").close();openFuDlg(null,id)});
 
-/* log dialog */
+/* log dialog: can also tick off open follow-ups and add the next step as a new follow-up */
 let logFor=null;
-function openLog(id){logFor=id;const c=byId(id);F("lTitle").textContent=display(c);F("l_date").value=TODAY_ISO;F("l_how").value="";F("l_note").value="";F("dLog").showModal();F("l_how").focus()}
+function openLog(id){logFor=id;const c=byId(id);F("lTitle").textContent=display(c);F("l_date").value=TODAY_ISO;F("l_how").value="";F("l_note").value="";
+  F("l_next").value="";F("l_nextDue").value="";
+  const open=fuFor(id);F("lOpenWrap").hidden=!open.length;F("lOpen").innerHTML=open.map(f=>fuItem(f).replace('class="fu-check"','class="fu-check" data-pending="1"')).join("");
+  F("dLog").showModal();F("l_how").focus()}
 F("fLog").addEventListener("submit",async e=>{
   if(e.submitter&&e.submitter.value!=="save")return;
   const c=JSON.parse(JSON.stringify(byId(logFor)));if(!F("l_date").value){e.preventDefault();return}
   c.touches=(c.touches||[]).concat([{id:rid(),date:F("l_date").value,how:F("l_how").value.trim(),note:F("l_note").value.trim(),by:getName(),at:Date.now()}]);
   if(c.status==="Needs review")c.status="Active";
-  try{await saveContacts([c]);toast("Contact logged")}catch(er){fail(er)}
+  const ticked=[...F("lOpen").querySelectorAll("input:checked")].map(i=>S.followups.find(f=>f.id===i.dataset.fu)).filter(Boolean)
+    .map(f=>Object.assign(JSON.parse(JSON.stringify(f)),{done:true,doneAt:Date.now(),doneBy:getName()}));
+  const next=F("l_next").value.trim();
+  if(next)ticked.push({id:rid(),contactId:c.id,text:next,due:F("l_nextDue").value,done:false,createdAt:Date.now(),createdBy:getName()});
+  try{if(ticked.length)await saveFus(ticked,true);await saveContacts([c]);toast("Contact logged"+(next?" · next step added":""))}catch(er){fail(er)}
+});
+
+/* follow-up dialog */
+let fuEdit=null;
+async function saveFus(list,quiet){await store.putMany("followups",list);list.forEach(f=>{const i=S.followups.findIndex(x=>x.id===f.id);if(i>=0)S.followups[i]=f;else S.followups.push(f)});if(!quiet)render()}
+function openFuDlg(f,contactId){
+  fuEdit=f?JSON.parse(JSON.stringify(f)):{id:rid(),contactId:contactId||"",text:"",due:"",done:false,createdAt:Date.now(),createdBy:getName()};
+  const c=byId(fuEdit.contactId);
+  F("fuTitle").textContent=f?"Edit follow-up":c?"Follow-up · "+display(c):"New follow-up";
+  F("fu_who").value=c?whoLabel(c):"";F("fu_text").value=fuEdit.text;F("fu_due").value=fuEdit.due||"";F("fu_done").checked=!!fuEdit.done;
+  F("fuDoneWrap").hidden=!f;F("fuDel").hidden=!f;F("fuDel").classList.remove("armed");F("fuDel").textContent="Delete";
+  F("dFu").showModal();(c?F("fu_text"):F("fu_who")).focus();
+}
+async function setFuDone(id,done){
+  const f=S.followups.find(x=>x.id===id);if(!f)return;
+  const n=Object.assign(JSON.parse(JSON.stringify(f)),done?{done:true,doneAt:Date.now(),doneBy:getName()}:{done:false,doneAt:null,doneBy:""});
+  try{await saveFus([n]);if(F("dContact").open&&editing){renderCFu();renderHist()}toast(done?"Marked done":"Reopened")}catch(er){fail(er);render()}
+}
+typeahead(F("fu_who"),q=>{if(!q)return [];return rank(S.contacts,q,[c=>c.name,c=>c.firm]).slice(0,10)
+  .map(c=>({label:display(c),sub:c.name?[c.firm,c.category].filter(Boolean).join(" · "):"Firm",value:c}))},o=>{fuEdit.contactId=o.value.id;F("fu_who").value=whoLabel(o.value);F("fu_text").focus()});
+F("fFu").addEventListener("submit",async e=>{
+  if(e.submitter&&e.submitter.value!=="save")return;
+  const typed=F("fu_who").value.trim().toLowerCase(),cur=byId(fuEdit.contactId);
+  if(!cur||(typed!==whoLabel(cur).toLowerCase()&&typed!==display(cur).toLowerCase())){
+    const m=S.contacts.find(x=>display(x).toLowerCase()===typed||whoLabel(x).toLowerCase()===typed);
+    if(!m){e.preventDefault();toast(typed?"No one in the directory matches that. Pick a name from the list.":"Pick who this is for.");F("fu_who").focus();return}
+    fuEdit.contactId=m.id;
+  }
+  const text=F("fu_text").value.trim();if(!text){e.preventDefault();toast("Say what needs to happen.");F("fu_text").focus();return}
+  const wasDone=!!fuEdit.done,isDone=!F("fuDoneWrap").hidden&&F("fu_done").checked;
+  Object.assign(fuEdit,{text,due:F("fu_due").value,done:isDone,updatedAt:Date.now(),updatedBy:getName()});
+  if(isDone&&!wasDone)Object.assign(fuEdit,{doneAt:Date.now(),doneBy:getName()});if(!isDone)Object.assign(fuEdit,{doneAt:null,doneBy:""});
+  try{await saveFus([fuEdit]);toast("Follow-up saved")}catch(er){fail(er)}
+});
+F("fuDel").addEventListener("click",async()=>{
+  const b=F("fuDel");if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Click again to delete";return}
+  try{await store.del("followups",fuEdit.id);S.followups=S.followups.filter(x=>x.id!==fuEdit.id);F("dFu").close();render();toast("Follow-up deleted")}catch(er){fail(er)}
 });
 
 /* ============================================================ import */
@@ -796,6 +931,8 @@ function exportCsv(){
 /* ============================================================ events */
 document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-act],[data-tab]");if(!t)return;
+  // a click inside an editable cell (or a link) edits that cell; only the rest of a row opens the form
+  if(t.tagName==="TR"&&e.target.closest("input,select,textarea,a"))return;
   if(t.dataset.tab){S.tab=t.dataset.tab;try{localStorage.setItem("bd.tab",S.tab)}catch(er){}render();return}
   const id=t.dataset.id,c=id&&byId(id);
   switch(t.dataset.act){
@@ -811,6 +948,9 @@ document.addEventListener("click",async e=>{
     case "whoDel":evEdit.contactIds=evEdit.contactIds.filter(x=>x!==id);renderWho();break;
     case "edit":if(c)openContact(c);break;
     case "log":if(c)openLog(id);break;
+    case "newFu":openFuDlg(null);break;
+    case "editFu":{const f=S.followups.find(x=>x.id===id);if(f)openFuDlg(f);break}
+    case "toggleDone":S.showDone=!S.showDone;render();break;
     case "import":pending=null;F("iFile").value="";F("iPreview").innerHTML="";F("iGo").disabled=true;F("iGo").textContent="Import";F("dImport").showModal();break;
     case "export":exportCsv();break;
     case "signout":if(sb)await sb.auth.signOut();location.reload();break;
@@ -820,11 +960,32 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches('.day[data-act="calDay"]')){e.preventDefault();e.target.click()}
+  if(e.target.classList&&e.target.classList.contains("ed")&&e.target.tagName==="INPUT"){
+    if(e.key==="Enter"){e.preventDefault();e.target.blur()}
+    else if(e.key==="Escape"){const c=byId(e.target.dataset.id);e.target.value=(c&&c[e.target.dataset.f])||"";e.target.blur()}
+  }
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="q"){S.q=e.target.value;render.focusQ=true;render()}
 });
+// Save one cell of the Directory table without redrawing it, so you can keep tabbing through cells.
+// The rest of the page (counts, sorting, last-contact matching) catches up on the next redraw.
+async function saveCell(el){
+  const c=byId(el.dataset.id),f=el.dataset.f;if(!c)return;
+  const v=el.tagName==="SELECT"?el.value:el.value.trim();
+  if((c[f]||"")===v){el.value=v;return}
+  const n=JSON.parse(JSON.stringify(c));n[f]=v;n.updatedAt=Date.now();
+  if(!n.name&&!n.firm){el.value=c[f]||"";toast("Enter a name or a firm.");return}
+  try{
+    await store.putMany("contacts",[n]);
+    const i=S.contacts.findIndex(x=>x.id===n.id);if(i>=0)S.contacts[i]=n;
+    el.value=v;el.classList.add("saved");setTimeout(()=>el.classList.remove("saved"),1200);toast("Saved");
+  }catch(er){el.value=c[f]||"";fail(er)}
+}
 document.addEventListener("change",async e=>{
+  if(e.target.classList&&e.target.classList.contains("ed")){await saveCell(e.target);return}
+  // follow-up checkboxes save at once, except in the Log contact form, which saves them with the log
+  if(e.target.classList&&e.target.classList.contains("fu-check")&&!e.target.dataset.pending){await setFuDone(e.target.dataset.fu,e.target.checked);return}
   const id=e.target.id;
   if(id==="fCat"){S.cat=e.target.value;render()}else if(id==="fFilt"){S.filt=e.target.value;render()}else if(id==="fSort"){S.sort=e.target.value;render()}
   else if(id==="showLog"||id==="showSched"){S.cal.show[id==="showLog"?"log":"sched"]=e.target.checked;saveCalPrefs();render()}
@@ -833,8 +994,9 @@ document.addEventListener("change",async e=>{
 
 /* ============================================================ start-up & sign-in */
 async function load(){
-  const [contacts,settings,events]=await Promise.all([store.list("contacts"),store.list("settings"),store.list("events")]);
+  const [contacts,settings,events,fus]=await Promise.all([store.list("contacts"),store.list("settings"),store.list("events"),store.list("followups")]);
   S.contacts=contacts.map(c=>Object.assign({status:"Active",touches:[]},c));
+  S.followups=fus;
   S.events=events.map(e=>Object.assign({contactIds:[]},e));
   const st=settings.find(s=>s.id==="main");if(st)S.settings=Object.assign(S.settings,st);
   try{S.sched=await store.schedule();S.schedErr=""}catch(e){console.error(e);S.schedErr="Couldn't read the Jobsite Schedule, so last-contact dates only include logged contacts right now."}
