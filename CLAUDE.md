@@ -58,6 +58,19 @@ Name, firm, title, category, email and phone are edited right in the Directory t
 table, so tabbing through cells keeps your place; counts and sorting catch up on the next redraw.
 Clicking anywhere else on a row (and any check-in row on the Follow-ups tab) opens the full contact form.
 
+## Relationship stage and Firms
+
+Each contact has a `stage`: New, Met, Presented, Bid together, Repeat partner (`STAGES` in index.html; blank
+reads as New). Every stage must be a milestone that either happened or didn't, so anyone would pick the
+same one; the owner rejected a vague "Warm" stage for that reason. It's set by hand in the contact form or the Directory table, and every change is added to
+`stageLog` [{stage, date, by}], which shows in the contact's history. The Directory has stage chips with
+counts that filter the list. Import reads a "Stage" column; Export CSV writes one.
+
+The Firms tab groups contacts by `firmKey()` (firm name without "Inc", "LLC" etc., case ignored). A firm's
+stage is the strongest of its people's; its last contact is the latest with anyone there; it also counts
+open follow-ups and Jobsite Schedule projects matched to its people. Nothing is stored for firms: it is
+worked out on every redraw. Contacts with no firm are left out.
+
 ## Follow-ups
 
 The first tab ("Follow-ups") is the dashboard: open follow-ups (to-dos for a contact, due date optional)
