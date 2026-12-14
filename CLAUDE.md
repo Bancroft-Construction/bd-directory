@@ -18,7 +18,8 @@ follow-up list, and last-contact dates picked up from the Jobsite Schedule.
 
 - Records are in Supabase table `public.bd_docs`, created by `supabase/setup.sql`: `contacts/<id>`,
   `events/<id>` (calendar: title, date, time, type, location, contactIds, notes), `followups/<id>`
-  (contactId, text, optional due, done, doneAt, doneBy, createdBy) and `settings/main`
+  (contactId, text, optional due, done, doneAt, doneBy, createdBy), `firms/<key>` (name, stage,
+  stageLog; key = `fKey()` of the firm name) and `settings/main`
   (follow-up threshold, ignored schedule suggestions). Row-level security allows only the BD login.
 - The Jobsite Schedule's table `sched_docs` (collections `items`, `projects`) is **read only** from here.
   Never write to it from this page.
@@ -60,16 +61,26 @@ Clicking anywhere else on a row (and any check-in row on the Follow-ups tab) ope
 
 ## Relationship stage and Firms
 
-Each contact has a `stage`: New, Met, Presented, Bid together, Repeat partner (`STAGES` in index.html; blank
-reads as New). Every stage must be a milestone that either happened or didn't, so anyone would pick the
-same one; the owner rejected a vague "Warm" stage for that reason. It's set by hand in the contact form or the Directory table, and every change is added to
-`stageLog` [{stage, date, by}], which shows in the contact's history. The Directory has stage chips with
-counts that filter the list. Import reads a "Stage" column; Export CSV writes one.
+Relationship stage belongs to the **firm**, not the person (owner's call: people move between firms and
+hold different roles, and a firm can be a repeat partner without us having worked with everyone there).
+Stages: New, Met, Presented, Bid together, Repeat partner (`STAGES` in index.html). Every stage must be a
+milestone that either happened or didn't, so anyone would pick the same one; the owner rejected a vague
+"Warm" stage for that reason.
 
-The Firms tab groups contacts by `firmKey()` (firm name without "Inc", "LLC" etc., case ignored). A firm's
-stage is the strongest of its people's; its last contact is the latest with anyone there; it also counts
-open follow-ups and Jobsite Schedule projects matched to its people. Nothing is stored for firms: it is
-worked out on every redraw. Contacts with no firm are left out.
+- Stored as `firms/<key>` {name, stage, stageLog [{stage, date, by}]}, key = `fKey(firm)` (firm name
+  without "Inc", "LLC" etc., lower case). `setFirmStage()` saves it and appends to stageLog.
+- Set it in the Stage column on the Firms tab, or in the contact form ("Firm's relationship stage", which
+  follows the Firm box and changes it for everyone there). The Directory shows each person's firm stage,
+  read only. A contact with no firm has no stage.
+- Older per-person stages (`contact.stage`, from the short time stages were per person, and from Import's
+  "Stage" column) are only a fallback: until a firm has its own record it shows the highest of its
+  people's. `firmStages()` works this out once per redraw into `S.FS`.
+- The firm's stage history shows on the Firms tab and in each of its people's contact history.
+
+The Firms tab groups contacts by `fKey()`. Its last contact is the latest with anyone there; it also counts
+open follow-ups and Jobsite Schedule projects matched to its people. Apart from the stage, firm figures are
+worked out on every redraw. Contacts with no firm are left out. Renaming a firm so its key changes leaves
+its old stage behind under the old key.
 
 ## Follow-ups
 

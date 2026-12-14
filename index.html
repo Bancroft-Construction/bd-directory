@@ -219,6 +219,8 @@ dialog::backdrop{background:rgba(37,41,40,.45)}
 .stage.st2{background:var(--accent-soft);color:var(--accent)}
 .stage.st3{background:var(--good-soft);color:var(--good)}
 .stage.st4{background:var(--good);color:var(--panel)}
+select.fstage{min-height:28px;padding:2px 6px;font-size:13px;cursor:pointer;border-radius:12px;max-width:150px}
+select.fstage:hover{border-color:var(--muted)}
 .pipe{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .pipe button{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:3px 10px 3px 4px;cursor:pointer;font-size:13px}
 .pipe button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -304,7 +306,7 @@ tr.fu-done .fu-text{text-decoration:line-through;color:var(--muted);font-weight:
       <div class="fld"><label for="c_phone">Phone</label><input type="tel" id="c_phone"></div>
       <div class="fld"><label for="c_web">Website</label><input type="text" id="c_web"></div>
       <div class="fld"><label for="c_ref">Referral</label><input type="text" id="c_ref"></div>
-      <div class="fld"><label for="c_stage">Relationship stage</label><select id="c_stage"></select></div>
+      <div class="fld"><label for="c_stage">Firm's relationship stage</label><select id="c_stage"></select></div>
       <div class="fld"><label for="c_status">Status</label><select id="c_status"><option>Active</option><option>Needs review</option></select></div>
       <div class="fld" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="c_pri"> ★ Priority contact</label></div>
       <p class="hint fld full" id="stageHelp" style="margin:0"></p>
@@ -362,7 +364,7 @@ tr.fu-done .fu-text{text-decoration:line-through;color:var(--muted);font-weight:
 <dialog id="dImport"><form class="dlg" method="dialog" id="fImport">
   <header><div><div class="eyebrow">Import</div><h2>Import a contact list</h2></div><button type="button" class="btn ghost sm" data-act="closeDlg" aria-label="Close">✕</button></header>
   <div class="body">
-    <p class="hint" style="margin-top:0">Excel (.xlsx) or CSV with a header row. Columns are matched by name: Full Name, Company, Job Title, Category, Email, Phone, Priority, Website, Last Contact Date, Communication Medium, Referral, Stage, Notes. Existing contacts are matched by email, or by name and firm, and only their blank fields are filled in. Nothing is saved until you click Import.</p>
+    <p class="hint" style="margin-top:0">Excel (.xlsx) or CSV with a header row. Columns are matched by name: Full Name, Company, Job Title, Category, Email, Phone, Priority, Website, Last Contact Date, Communication Medium, Referral, Stage (used as the firm’s stage until one is set on the Firms tab), Notes. Existing contacts are matched by email, or by name and firm, and only their blank fields are filled in. Nothing is saved until you click Import.</p>
     <input type="file" id="iFile" accept=".xlsx,.xls,.csv">
     <div id="iPreview"></div>
   </div>
@@ -401,11 +403,11 @@ const supaStore={
 const demoStore=(()=>{
   const mem={contacts:new Map(),settings:new Map()};
   const iso=off=>{const d=new Date();d.setDate(d.getDate()+off);return d.toISOString().slice(0,10)};
-  [{name:"Dana Reyes",firm:"Harbor Line Architects",title:"Principal",category:"Architect",priority:true,stage:"Presented",stageLog:[{stage:"Met",date:iso(-75),by:"Demo"},{stage:"Presented",date:iso(-12),by:"Demo"}],touches:[{id:"t1",date:iso(-75),how:"Industry event",note:"Met at awards night",by:"Demo"}]},
-   {name:"Sam Ortiz",firm:"Northfield Interiors",title:"Lead Designer",category:"Designer",priority:true,stage:"Met",touches:[]},
-   {name:"Priya Shah",firm:"Cove Studio",title:"Interior Designer",category:"Designer",priority:true,stage:"Bid together",touches:[{id:"t2",date:iso(-9),how:"Coffee",note:"",by:"Demo"}]},
+  [{name:"Dana Reyes",firm:"Harbor Line Architects",title:"Principal",category:"Architect",priority:true,touches:[{id:"t1",date:iso(-75),how:"Industry event",note:"Met at awards night",by:"Demo"}]},
+   {name:"Sam Ortiz",firm:"Northfield Interiors",title:"Lead Designer",category:"Designer",priority:true,touches:[]},
+   {name:"Priya Shah",firm:"Cove Studio",title:"Interior Designer",category:"Designer",priority:true,touches:[{id:"t2",date:iso(-9),how:"Coffee",note:"",by:"Demo"}]},
    {name:"Lee Park",firm:"Granite Ridge Architecture",title:"Architect",category:"Architect",priority:false,touches:[]},
-   {name:"Marcus Hill",firm:"Harbor Line Architects, Inc.",title:"Project Architect",category:"Architect",priority:false,stage:"Met",touches:[{id:"t3",date:iso(-30),how:"Site walk",note:"",by:"Demo"}]}
+   {name:"Marcus Hill",firm:"Harbor Line Architects, Inc.",title:"Project Architect",category:"Architect",priority:false,touches:[{id:"t3",date:iso(-30),how:"Site walk",note:"",by:"Demo"}]}
   ].forEach(c=>{const id=rid();mem.contacts.set(id,Object.assign({status:"Active",email:"",phone:"",website:"",referral:"",notes:"",createdAt:Date.now()},c,{id}))});
   const idOf=n=>[...mem.contacts.values()].find(c=>c.name===n).id;
   mem.events=new Map([
@@ -413,6 +415,12 @@ const demoStore=(()=>{
     {title:"AIA holiday party",date:iso(8),time:"18:00",type:"Industry event",location:"Boston",contactIds:[idOf("Dana Reyes"),idOf("Lee Park")]},
     {title:"Portfolio presentation – Northfield Interiors",date:iso(4),time:"10:00",type:"Presentation",location:"Their office",contactIds:[idOf("Sam Ortiz")]}
   ].map(e=>{const id=rid();return [id,Object.assign({id,notes:""},e)]}));
+  mem.firms=new Map([
+    {id:"harbor line architects",name:"Harbor Line Architects",stage:"Repeat partner",stageLog:[{stage:"Met",date:iso(-200),by:"Demo"},{stage:"Bid together",date:iso(-150),by:"Demo"},{stage:"Repeat partner",date:iso(-12),by:"Demo"}]},
+    {id:"cove studio",name:"Cove Studio",stage:"Bid together",stageLog:[{stage:"Bid together",date:iso(-20),by:"Demo"}]}
+  ].map(f=>[f.id,f]));
+  // Northfield Interiors has no firm record: it shows the older per-person stage below until one is set
+  mem.contacts.forEach(c=>{if(c.name==="Sam Ortiz")c.stage="Met"});
   mem.followups=new Map([
     {contactId:idOf("Dana Reyes"),text:"Send Harbor Residence photos and project sheet",due:iso(-2),createdBy:"Demo",createdAt:Date.now()-8*864e5},
     {contactId:idOf("Sam Ortiz"),text:"Ask who is handling the spring kitchen projects",due:"",createdBy:"Demo",createdAt:Date.now()-4*864e5},
@@ -444,7 +452,7 @@ const F=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ============================================================ state */
-const S={contacts:[],events:[],followups:[],showDone:false,stage:"",
+const S={contacts:[],events:[],followups:[],firms:[],FS:new Map(),showDone:false,stage:"",
   firm:{q:"",stage:"",sort:"name",open:new Set()},settings:{id:"main",threshold:30,ignored:[]},sched:{items:[],projects:[]},schedErr:"",
   tab:"followup",q:"",cat:"",filt:"",sort:"firm",rows:[],D:new Map(),matched:new Map(),
   cal:{mode:"month",anchor:null,sel:null,show:{log:true,sched:true}}};
@@ -487,33 +495,48 @@ function compute(){
     for(const h of hits)if(h.date&&(!last||h.date>last)){last=h.date;via="Schedule: "+h.name+(h.project?" · "+h.project:"");src="schedule"}
     D.set(c.id,{last,via,src,days:last?TODAY-dnum(last):null,hits});
   }
-  S.D=D;S.matched=matched;
+  S.D=D;S.matched=matched;S.FS=firmStages();
 }
 
 /* ============================================================ helpers */
 const thr=()=>Math.max(1,parseInt(S.settings.threshold,10)||30);
 const byId=id=>S.contacts.find(c=>c.id===id);
 const display=c=>c.name||c.firm||"(no name)";
-/* relationship stage: where a relationship stands, set by hand. A blank stage reads as "New".
+/* relationship stage belongs to the FIRM, not the person: people move between firms and hold different
+   roles, and a firm can be a repeat partner without us having worked with everyone there. Stored in
+   collection "firms" as firms/<key> {name, stage, stageLog:[{stage,date,by}]}, where key = fKey(firm name).
    Each stage is a milestone that either happened or didn't, so two people would pick the same one.
-   Each change is kept in c.stageLog [{stage,date,by}] so the contact's history shows the progression. */
-const STAGES=[["New","In the directory; we haven't had a real conversation yet"],
-  ["Met","We've had a real conversation: a meeting, call, coffee or talk at an event"],
+   Before stages moved to firms they were set per person (contact.stage, also what Import fills in): until a
+   firm has its own stage, it uses the highest of those. A contact with no firm has no stage. */
+const STAGES=[["New","In the directory; we haven't had a real conversation with anyone there yet"],
+  ["Met","We've had a real conversation with someone there: a meeting, call, coffee or talk at an event"],
   ["Presented","We've formally shown them our work: a portfolio meeting, lunch & learn or site tour"],
   ["Bid together","They've brought us in to price or bid one of their projects"],
   ["Repeat partner","We've built one of their projects and they've brought us another"]];
 const STAGE_NAMES=STAGES.map(s=>s[0]);
-const stageIx=c=>Math.max(0,STAGE_NAMES.indexOf(c.stage||"New"));
-const stageOf=c=>STAGE_NAMES[stageIx(c)];
-const stageTag=ix=>'<span class="stage st'+ix+'" title="'+esc(STAGES[ix][1])+'">'+esc(STAGE_NAMES[ix])+"</span>";
+const fKey=f=>firmKey(f).toLowerCase().replace(/\s+/g," ");
+const firmRec=k=>S.firms.find(x=>x.id===k);
+function firmStages(){ // key -> stage index, worked out once per redraw in compute()
+  const M=new Map();
+  for(const c of S.contacts){const k=fKey(c.firm);if(!k)continue;M.set(k,Math.max(M.get(k)||0,Math.max(0,STAGE_NAMES.indexOf(c.stage||"New"))))}
+  for(const r of S.firms)if(M.has(r.id)&&STAGE_NAMES.includes(r.stage))M.set(r.id,STAGE_NAMES.indexOf(r.stage));
+  return M;
+}
+const fStageIx=k=>k&&S.FS.has(k)?S.FS.get(k):-1;
+const stageIx=c=>fStageIx(fKey(c.firm)); // a contact's stage is their firm's; -1 when they have no firm
+const stageTag=ix=>ix<0?'<span class="hint" title="Stage is set per firm">No firm</span>':'<span class="stage st'+ix+'" title="'+esc(STAGES[ix][1])+'">'+esc(STAGE_NAMES[ix])+"</span>";
 const stageOptions=cur=>STAGE_NAMES.map(s=>'<option'+(s===cur?" selected":"")+">"+esc(s)+"</option>").join("");
-function setStage(c,stage){ // returns true if it changed; records the change in the contact's stage history
-  if(!STAGE_NAMES.includes(stage)||stageOf(c)===stage)return false;
-  c.stage=stage;c.stageLog=(c.stageLog||[]).concat([{stage,date:TODAY_ISO,by:getName()}]);return true;
+async function setFirmStage(key,name,stage,quiet){ // saves a firm's stage and adds the change to its history
+  if(!key||!STAGE_NAMES.includes(stage)||STAGE_NAMES[fStageIx(key)]===stage)return false;
+  const r=Object.assign({id:key,name,stageLog:[]},JSON.parse(JSON.stringify(firmRec(key)||{})));
+  r.name=name||r.name;r.stage=stage;r.stageLog=(r.stageLog||[]).concat([{stage,date:TODAY_ISO,by:getName()}]);r.updatedAt=Date.now();
+  await store.putMany("firms",[r]);
+  const i=S.firms.findIndex(x=>x.id===key);if(i>=0)S.firms[i]=r;else S.firms.push(r);
+  S.FS.set(key,STAGE_NAMES.indexOf(stage));if(!quiet)render();return true;
 }
 // a row of stage chips with counts; clicking one filters to that stage (again to clear)
 function pipeline(items,cur,act,ixOf){
-  ixOf=ixOf||stageIx;const n=STAGE_NAMES.map(()=>0);items.forEach(x=>n[ixOf(x)]++);
+  ixOf=ixOf||stageIx;const n=STAGE_NAMES.map(()=>0);items.forEach(x=>{const i=ixOf(x);if(i>=0)n[i]++});
   return '<div class="pipe" role="group" aria-label="Filter by relationship stage">'+STAGE_NAMES.map((s,i)=>'<button data-act="'+act+'" data-stage="'+esc(s)+'" aria-pressed="'+(cur===s)+'">'+stageTag(i)+"<b>"+n[i]+"</b></button>").join("")+"</div>";
 }
 const due=c=>{const d=S.D.get(c.id);return d.days==null||d.days>=thr()};
@@ -597,7 +620,7 @@ function viewDirectory(){
     if(S.filt==="priority"&&!c.priority)return false;
     if(S.filt==="review"&&c.status!=="Needs review")return false;
     if(S.filt==="never"&&S.D.get(c.id).last)return false;
-    if(S.stage&&stageOf(c)!==S.stage)return false;
+    if(S.stage&&STAGE_NAMES[stageIx(c)]!==S.stage)return false;
     return !q||[c.name,c.firm,c.title,c.email,c.notes,c.referral].some(x=>x&&String(x).toLowerCase().includes(q));
   });
   const L=c=>S.D.get(c.id).last||"";
@@ -605,7 +628,7 @@ function viewDirectory(){
     name:(a,b)=>display(a).localeCompare(display(b)),
     oldest:(a,b)=>(L(a)||"0").localeCompare(L(b)||"0")||display(a).localeCompare(display(b)),
     newest:(a,b)=>L(b).localeCompare(L(a))||display(a).localeCompare(display(b)),
-    stage:(a,b)=>stageIx(b)-stageIx(a)||display(a).localeCompare(display(b))}[S.sort]||((a,b)=>0);
+    stage:(a,b)=>stageIx(b)-stageIx(a)||(a.firm||"~").localeCompare(b.firm||"~")||display(a).localeCompare(display(b))}[S.sort]||((a,b)=>0);
   list.sort(cmp);
   const sel=(id,cur,opts)=>'<select id="'+id+'">'+opts.map(([v,l])=>'<option value="'+v+'"'+(v===cur?" selected":"")+">"+l+"</option>").join("")+"</select>";
   let h='<div class="bar"><div class="grow"><input type="search" id="q" placeholder="Search name, firm, title, email, notes…" value="'+esc(S.q)+'" aria-label="Search"></div>'+
@@ -618,21 +641,21 @@ function viewDirectory(){
   h+='<p class="hint" style="margin:0 0 8px">Click a cell to change it; it saves when you leave the cell (Enter saves, Esc undoes). Click elsewhere on a row for notes, status and history.</p>';
   const ed=(c,f,type,ph,cls)=>'<input type="'+type+'" class="ed'+(cls?" "+cls:"")+'" data-id="'+c.id+'" data-f="'+f+'" value="'+esc(c[f]||"")+'" title="'+esc(c[f]||"")+'" placeholder="'+ph+'" aria-label="'+ph+'" autocomplete="off">';
   const cats=["","Architect","Designer","Other"];
-  h+='<div class="tw"><table class="dir"><thead><tr><th style="width:34px"><span class="sr" hidden>Priority</span></th><th style="width:15%">Name</th><th style="width:15%">Firm</th><th style="width:13%">Title</th><th style="width:128px">Category</th><th style="width:140px">Stage</th><th style="width:17%">Email</th><th style="width:120px">Phone</th><th>Last contact</th><th class="num">Days</th><th></th></tr></thead><tbody>';
+  h+='<div class="tw"><table class="dir"><thead><tr><th style="width:34px"><span class="sr" hidden>Priority</span></th><th style="width:15%">Name</th><th style="width:15%">Firm</th><th style="width:13%">Title</th><th style="width:128px">Category</th><th style="width:120px" title="Set on the Firms tab or in the contact form">Firm stage</th><th style="width:17%">Email</th><th style="width:120px">Phone</th><th>Last contact</th><th class="num">Days</th><th></th></tr></thead><tbody>';
   for(const c of list){
     h+='<tr class="click" data-act="edit" data-id="'+c.id+'"><td><button class="star" data-act="star" data-id="'+c.id+'" aria-pressed="'+!!c.priority+'" title="'+(c.priority?"Priority: click to remove":"Mark as priority")+'">'+(c.priority?"★":"☆")+'</button></td>'+
       '<td class="edc">'+ed(c,"name","text","Name","nm")+(c.status==="Needs review"?'<span class="tag review" style="margin:2px 6px 0">Needs review</span>':"")+'</td>'+
       '<td class="edc">'+ed(c,"firm","text","Firm")+'</td><td class="edc">'+ed(c,"title","text","Title")+'</td>'+
       '<td class="edc"><select class="ed" data-id="'+c.id+'" data-f="category" aria-label="Category">'+cats.map(v=>'<option value="'+v+'"'+((c.category||"")===v?" selected":"")+">"+(v||"—")+"</option>").join("")+'</select></td>'+
-      '<td class="edc"><select class="ed" data-id="'+c.id+'" data-f="stage" aria-label="Relationship stage">'+stageOptions(stageOf(c))+'</select></td>'+
+      '<td>'+stageTag(stageIx(c))+'</td>'+
       '<td class="edc">'+ed(c,"email","email","Email")+'</td><td class="edc">'+ed(c,"phone","tel","Phone")+'</td>'+
       '<td>'+lastCell(c)+'</td><td class="num">'+daysCell(c)+'</td><td class="num"><button class="btn sm" data-act="log" data-id="'+c.id+'">Log</button></td></tr>';
   }
   return h+"</tbody></table></div>";
 }
 /* ============================================================ firms
-   Contacts grouped by firm (same firm name without "Inc", "LLC" etc., case ignored). A firm's stage is the
-   strongest stage of anyone there; its last contact is the latest contact with anyone there. Contacts with
+   Contacts grouped by firm (same firm name without "Inc", "LLC" etc., case ignored). The firm holds the
+   relationship stage (see setFirmStage); its last contact is the latest contact with anyone there. Contacts with
    no firm are left out. Nothing is stored: it is worked out from the contacts on every redraw. */
 function firmGroups(){
   const G=new Map();
@@ -644,9 +667,9 @@ function firmGroups(){
     let last=null,lastBy=null,via="";
     for(const c of g.members){const d=S.D.get(c.id);if(d.last&&(!last||d.last>last)){last=d.last;lastBy=c;via=d.via}}
     const ids=new Set(g.members.map(c=>c.id));
-    return {key:g.key,name,members:g.members.slice().sort((a,b)=>stageIx(b)-stageIx(a)||display(a).localeCompare(display(b))),
+    return {key:g.key,name,members:g.members.slice().sort((a,b)=>(b.priority?1:0)-(a.priority?1:0)||display(a).localeCompare(display(b))),
       people:g.members.filter(c=>c.name).length,last,lastBy,via,days:last?TODAY-dnum(last):null,
-      fus:fus.filter(f=>ids.has(f.contactId)),top:Math.max(...g.members.map(stageIx)),
+      fus:fus.filter(f=>ids.has(f.contactId)),top:Math.max(0,fStageIx(g.key)),log:((firmRec(g.key)||{}).stageLog||[]).slice().reverse(),
       projects:[...new Set(g.members.flatMap(c=>S.D.get(c.id).hits.map(h=>h.project).filter(Boolean)))].sort(),
       cats:[...new Set(g.members.map(c=>c.category).filter(Boolean))],priority:g.members.filter(c=>c.priority).length};
   });
@@ -661,7 +684,7 @@ function viewFirms(){
     .map(([v,l])=>'<option value="'+v+'"'+(v===F_.sort?" selected":"")+">"+l+"</option>").join("")+"</select>";
   let h='<div class="bar"><div class="grow"><input type="search" id="fq" placeholder="Search firms or people…" value="'+esc(F_.q)+'" aria-label="Search firms"></div>'+sel+
     '<span class="hint">'+list.length+" of "+all.length+" firms</span></div>"+pipeline(all,F_.stage,"firmStage",g=>g.top)+
-    '<p class="hint" style="margin:0 0 8px">A firm\'s stage is the strongest relationship anyone there has with us, and its last contact is the latest with anyone there. Click a firm to see its people.'+
+    '<p class="hint" style="margin:0 0 8px">Relationship stage is set per firm: pick it in the Stage column. Last contact is the latest with anyone there. Click a firm to see its people.'+
     (noFirm?" "+noFirm+(noFirm===1?" contact has":" contacts have")+" no firm and aren't listed.":"")+"</p>";
   if(!all.length)return h+'<div class="empty">No firms yet. Add contacts with a firm name, or import the master list.</div>';
   if(!list.length)return h+'<div class="empty">No firms match.</div>';
@@ -670,16 +693,17 @@ function viewFirms(){
     const open=F_.open.has(g.key);
     h+='<tr class="click'+(open?" firm-open":"")+'" data-act="firmToggle" data-key="'+esc(g.key)+'" aria-expanded="'+open+'"><td><span class="caret" aria-hidden="true">▶</span></td>'+
       '<td><b>'+esc(g.name)+"</b>"+(g.priority?' <span title="Priority contacts here" style="color:var(--star)">★'+(g.priority>1?g.priority:"")+"</span>":"")+'<div class="hint">'+esc(g.cats.join(" · ")||"—")+"</div></td>"+
-      '<td class="num mono">'+g.members.length+"</td><td>"+stageTag(g.top)+"</td>"+
+      '<td class="num mono">'+g.members.length+"</td><td><select class=\"fstage stage st"+g.top+"\" data-key=\""+esc(g.key)+"\" data-name=\""+esc(g.name)+"\" aria-label=\"Relationship stage for "+esc(g.name)+"\" title=\""+esc(STAGES[g.top][1])+"\">"+stageOptions(STAGE_NAMES[g.top])+"</select></td>"+
       "<td>"+(g.last?'<span class="mono">'+fmtD(g.last)+'</span><div class="hint">'+esc((g.lastBy&&g.lastBy.name?g.lastBy.name+" · ":"")+g.via)+"</div>":'<span class="hint">Never</span>')+"</td>"+
       '<td class="num">'+(g.days==null?'<span class="hint">—</span>':'<span class="mono days'+(g.days>=thr()?" over":"")+'">'+g.days+"</span>")+"</td>"+
       '<td class="num mono">'+(g.fus.length?'<span class="'+(g.fus.some(fuOver)?"due over":"")+'">'+g.fus.length+"</span>":'<span class="hint">—</span>')+"</td>"+
       '<td class="num mono">'+(g.projects.length||'<span class="hint">—</span>')+"</td></tr>";
     if(open){
       h+='<tr><td colspan="8" class="firm-detail"><div class="lab">People</div><div class="tw" style="margin:0;padding:0"><table><tbody>';
-      for(const c of g.members)h+='<tr class="click" data-act="edit" data-id="'+c.id+'"><td>'+nameCell(c)+(c.priority?' <span style="color:var(--star)" title="Priority">★</span>':"")+"</td><td>"+stageTag(stageIx(c))+"</td><td>"+catTag(c)+"</td><td>"+lastCell(c)+'</td><td class="num">'+daysCell(c)+'</td><td class="num"><button class="btn sm" data-act="log" data-id="'+c.id+'">Log</button></td></tr>';
+      for(const c of g.members)h+='<tr class="click" data-act="edit" data-id="'+c.id+'"><td>'+nameCell(c)+(c.priority?' <span style="color:var(--star)" title="Priority">★</span>':"")+"</td><td>"+catTag(c)+"</td><td>"+lastCell(c)+'</td><td class="num">'+daysCell(c)+'</td><td class="num"><button class="btn sm" data-act="log" data-id="'+c.id+'">Log</button></td></tr>';
       h+="</tbody></table></div>";
       if(g.fus.length){h+='<div class="lab">Open follow-ups</div><div class="tw" style="margin:0;padding:0"><table><tbody>';for(const f of g.fus)h+=fuRow(f);h+="</tbody></table></div>"}
+      if(g.log.length)h+='<div class="lab">Stage history</div><ul class="hist">'+g.log.map(s=>'<li><span class="d">'+fmtD(s.date)+'</span><span class="t">'+stageTag(STAGE_NAMES.indexOf(s.stage))+(s.by?' <span class="hint">set by '+esc(s.by)+'</span>':'')+'</span></li>').join('')+'</ul>';
       if(g.projects.length)h+='<div class="lab">Projects on the Jobsite Schedule</div><div class="projs">'+g.projects.map(p=>'<span class="tag">'+esc(p)+"</span>").join("")+"</div>";
       h+='<p style="margin:12px 0 0"><button class="btn sm" data-act="firmAdd" data-key="'+esc(g.key)+'">+ Add a person at '+esc(g.name)+"</button></p></td></tr>";
     }
@@ -853,12 +877,25 @@ function openContact(c,preset){
   F("cTitle").textContent=c?display(c):"New contact";F("cEyebrow").textContent=c?(c.category||"Contact"):"Add contact";
   [["c_name","name"],["c_firm","firm"],["c_title","title"],["c_cat","category"],["c_email","email"],["c_phone","phone"],["c_web","website"],["c_ref","referral"],["c_status","status"],["c_notes","notes"]].forEach(([f,k])=>F(f).value=editing[k]||(k==="status"?"Active":""));
   F("c_pri").checked=!!editing.priority;
-  F("c_stage").innerHTML=stageOptions(stageOf(editing));showStageHelp();
+  syncFormStage();
   F("cDel").hidden=!c;F("cDel").classList.remove("armed");F("cDel").textContent="Delete";F("cLog").hidden=!c;
   renderCFu();renderHist();F("dContact").showModal();(c?F("c_notes"):F("c_name")).focus();
 }
-const showStageHelp=()=>{const ix=Math.max(0,STAGE_NAMES.indexOf(F("c_stage").value));F("stageHelp").textContent=STAGE_NAMES[ix]+": "+STAGES[ix][1]+"."};
-F("c_stage").addEventListener("change",showStageHelp);
+// The form's stage box shows and sets the stage of the firm typed in the Firm box (it belongs to the firm,
+// so changing it changes it for everyone there). It follows the Firm box as it's edited.
+function syncFormStage(){
+  const firm=F("c_firm").value.trim(),k=fKey(firm),sel=F("c_stage");
+  sel.disabled=!k;sel.dataset.touched="";sel.innerHTML=stageOptions(STAGE_NAMES[Math.max(0,fStageIx(k))]);showStageHelp();
+}
+function showStageHelp(){
+  const firm=F("c_firm").value.trim();
+  if(!fKey(firm)){F("stageHelp").textContent="Stages are set per firm. Add a firm to set one.";return}
+  const ix=Math.max(0,STAGE_NAMES.indexOf(F("c_stage").value)),others=S.contacts.filter(c=>c.id!==editing.id&&fKey(c.firm)===fKey(firm)).length;
+  F("stageHelp").textContent=STAGE_NAMES[ix]+": "+STAGES[ix][1]+". Applies to "+(others?"everyone at "+firm+" ("+(others+1)+" people)":firm)+".";
+}
+F("c_stage").addEventListener("change",()=>{F("c_stage").dataset.touched="1";showStageHelp()});
+F("c_firm").addEventListener("input",()=>{if(!F("c_stage").dataset.touched)syncFormStage();else showStageHelp()});
+F("c_firm").addEventListener("blur",()=>setTimeout(()=>{if(!F("c_stage").dataset.touched)syncFormStage();else showStageHelp()},150));
 const fuItem=f=>'<li><label><input type="checkbox" class="fu-check" data-fu="'+f.id+'"'+(f.done?" checked":"")+'><span class="t"><b>'+esc(f.text)+'</b><div class="hint">'+(f.due?"Due "+fmtD(f.due)+(fuOver(f)?" · overdue":""):"No due date")+(f.createdBy?" · added by "+esc(f.createdBy):"")+"</div></span></label></li>";
 function renderCFu(){
   const list=fuFor(editing.id);F("cFuWrap").hidden=!byId(editing.id);
@@ -866,7 +903,8 @@ function renderCFu(){
 }
 function renderHist(){
   const d=S.D.get(editing.id),ev=[];
-  (editing.stageLog||[]).forEach(s=>ev.push({date:s.date,html:"<b>Stage → "+esc(s.stage)+"</b>"+(s.by?'<div class="hint">Set by '+esc(s.by)+"</div>":"")}));
+  const fr=firmRec(fKey(editing.firm));
+  if(fr)(fr.stageLog||[]).forEach(s=>ev.push({date:s.date,html:"<b>Firm stage → "+esc(s.stage)+"</b>"+'<div class="hint">'+esc(fr.name||editing.firm)+(s.by?" · set by "+esc(s.by):"")+"</div>"}));
   S.followups.filter(f=>f.done&&f.contactId===editing.id).forEach(f=>ev.push({date:isoOf(f.doneAt),html:"<b>Follow-up done</b> · "+esc(f.text)+(f.doneBy?'<div class="hint">Checked off by '+esc(f.doneBy)+"</div>":"")}));
   (editing.touches||[]).forEach(t=>ev.push({date:t.date,html:"<b>"+esc(t.how||"Contact")+"</b>"+(t.note?" · "+esc(t.note):"")+(t.by?'<div class="hint">Logged by '+esc(t.by)+"</div>":""),del:t.id}));
   S.events.filter(x=>(x.contactIds||[]).includes(editing.id)).forEach(x=>ev.push({date:x.date,html:"<b>"+esc(x.type||"Event")+"</b> · "+esc(x.title)+(x.location?" · "+esc(x.location):"")+'<div class="hint">Calendar'+(x.date>TODAY_ISO?" · planned":"")+"</div>"}));
@@ -881,8 +919,10 @@ F("fContact").addEventListener("submit",async e=>{
   Object.assign(c,{name:F("c_name").value.trim(),firm:F("c_firm").value.trim(),title:F("c_title").value.trim(),category:F("c_cat").value,email:F("c_email").value.trim(),
     phone:F("c_phone").value.trim(),website:F("c_web").value.trim(),referral:F("c_ref").value.trim(),status:F("c_status").value,notes:F("c_notes").value,priority:F("c_pri").checked,updatedAt:Date.now()});
   if(!c.name&&!c.firm){e.preventDefault();toast("Enter a name or a firm.");return}
-  setStage(c,F("c_stage").value);
-  try{await saveContacts([c]);toast("Saved")}catch(er){fail(er)}
+  try{
+    const stageSet=F("c_stage").dataset.touched&&fKey(c.firm)?await setFirmStage(fKey(c.firm),c.firm,F("c_stage").value,true):false;
+    await saveContacts([c]);toast(stageSet?"Saved · "+c.firm+" is now “"+F("c_stage").value+"”":"Saved");
+  }catch(er){fail(er)}
 });
 F("cDel").addEventListener("click",async()=>{
   const b=F("cDel");if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Click again to delete";return}
@@ -1033,10 +1073,10 @@ F("iGo").addEventListener("click",async()=>{
 
 /* ============================================================ export */
 function exportCsv(){
-  const head=["Full Name","Company","Job Title","Category","Email","Phone","Website","Priority","Stage","Status","Last Contact Date","Days Since Contact","Last Contact Via","Referral","Notes"];
+  const head=["Full Name","Company","Job Title","Category","Email","Phone","Website","Priority","Firm Stage","Status","Last Contact Date","Days Since Contact","Last Contact Via","Referral","Notes"];
   const q=v=>{const s=String(v==null?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const lines=[head.join(",")].concat(S.contacts.slice().sort((a,b)=>(a.firm||"").localeCompare(b.firm||"")).map(c=>{const d=S.D.get(c.id);
-    return [c.name,c.firm,c.title,c.category,c.email,c.phone,c.website,c.priority?"Yes":"",stageOf(c),c.status,d.last||"",d.days==null?"":d.days,d.via,c.referral,c.notes].map(q).join(",")}));
+    return [c.name,c.firm,c.title,c.category,c.email,c.phone,c.website,c.priority?"Yes":"",stageIx(c)<0?"":STAGE_NAMES[stageIx(c)],c.status,d.last||"",d.days==null?"":d.days,d.via,c.referral,c.notes].map(q).join(",")}));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="architects-designers-"+TODAY_ISO+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
@@ -1091,8 +1131,8 @@ document.addEventListener("input",e=>{
 async function saveCell(el){
   const c=byId(el.dataset.id),f=el.dataset.f;if(!c)return;
   const v=el.tagName==="SELECT"?el.value:el.value.trim();
-  if(f==="stage"?stageOf(c)===v:(c[f]||"")===v){el.value=v;return}
-  const n=JSON.parse(JSON.stringify(c));if(f==="stage")setStage(n,v);else n[f]=v;n.updatedAt=Date.now();
+  if((c[f]||"")===v){el.value=v;return}
+  const n=JSON.parse(JSON.stringify(c));n[f]=v;n.updatedAt=Date.now();
   if(!n.name&&!n.firm){el.value=c[f]||"";toast("Enter a name or a firm.");return}
   try{
     await store.putMany("contacts",[n]);
@@ -1102,6 +1142,8 @@ async function saveCell(el){
 }
 document.addEventListener("change",async e=>{
   if(e.target.classList&&e.target.classList.contains("ed")){await saveCell(e.target);return}
+  if(e.target.classList&&e.target.classList.contains("fstage")){const t=e.target;
+    try{if(await setFirmStage(t.dataset.key,t.dataset.name,t.value))toast(t.dataset.name+" is now “"+t.value+"”")}catch(er){fail(er);render()}return}
   // follow-up checkboxes save at once, except in the Log contact form, which saves them with the log
   if(e.target.classList&&e.target.classList.contains("fu-check")&&!e.target.dataset.pending){await setFuDone(e.target.dataset.fu,e.target.checked);return}
   const id=e.target.id;
@@ -1112,7 +1154,8 @@ document.addEventListener("change",async e=>{
 
 /* ============================================================ start-up & sign-in */
 async function load(){
-  const [contacts,settings,events,fus]=await Promise.all([store.list("contacts"),store.list("settings"),store.list("events"),store.list("followups")]);
+  const [contacts,settings,events,fus,firms]=await Promise.all([store.list("contacts"),store.list("settings"),store.list("events"),store.list("followups"),store.list("firms")]);
+  S.firms=firms;
   S.contacts=contacts.map(c=>Object.assign({status:"Active",touches:[]},c));
   S.followups=fus;
   S.events=events.map(e=>Object.assign({contactIds:[]},e));

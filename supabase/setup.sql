@@ -3,7 +3,7 @@
 --
 -- Everyone signs in with the Business Development login (bd@bancroftconstruction.com,
 -- see config.js). Records are JSON documents keyed "collection/id": contacts/<id>, events/<id>,
--- followups/<id>, settings/main. Only that login can read or write them; visitors who aren't signed in get nothing.
+-- followups/<id>, firms/<key>, settings/main. Only that login can read or write them; visitors who aren't signed in get nothing.
 
 create table if not exists public.bd_docs (
   path        text primary key,
