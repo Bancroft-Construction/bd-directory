@@ -63,7 +63,7 @@ Clicking anywhere else on a row (and any check-in row on the Follow-ups tab) ope
 
 Relationship stage belongs to the **firm**, not the person (owner's call: people move between firms and
 hold different roles, and a firm can be a repeat partner without us having worked with everyone there).
-Stages: New, Met, Presented, Bid together, Repeat partner (`STAGES` in index.html). Every stage must be a
+Stages: New, Met, Presented, Bid together, Built together (exactly one project done), Repeat partner (`STAGES` in index.html). Every stage must be a
 milestone that either happened or didn't, so anyone would pick the same one; the owner rejected a vague
 "Warm" stage for that reason.
 

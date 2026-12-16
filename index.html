@@ -226,7 +226,8 @@ dialog::backdrop{background:rgba(37,41,40,.45)}
 .stage.st1{background:var(--warn-soft);color:var(--warn)}
 .stage.st2{background:var(--accent-soft);color:var(--accent)}
 .stage.st3{background:var(--good-soft);color:var(--good)}
-.stage.st4{background:var(--good);color:var(--panel)}
+.stage.st4{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.stage.st5{background:var(--good);color:var(--panel)}
 select.fstage{min-height:28px;padding:2px 6px;font-size:13px;cursor:pointer;border-radius:12px;max-width:150px}
 select.fstage:hover{border-color:var(--muted)}
 .pipe{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
@@ -434,7 +435,7 @@ const demoStore=(()=>{
   ].map(e=>{const id=rid();return [id,Object.assign({id,notes:""},e)]}));
   mem.firms=new Map([
     {id:"harbor line architects",name:"Harbor Line Architects",stage:"Repeat partner",stageLog:[{stage:"Met",date:iso(-200),by:"Demo"},{stage:"Bid together",date:iso(-150),by:"Demo"},{stage:"Repeat partner",date:iso(-12),by:"Demo"}]},
-    {id:"cove studio",name:"Cove Studio",stage:"Bid together",stageLog:[{stage:"Bid together",date:iso(-20),by:"Demo"}]}
+    {id:"cove studio",name:"Cove Studio",stage:"Built together",stageLog:[{stage:"Bid together",date:iso(-120),by:"Demo"},{stage:"Built together",date:iso(-20),by:"Demo"}]}
   ].map(f=>[f.id,f]));
   // Northfield Interiors has no firm record: it shows the older per-person stage below until one is set
   mem.contacts.forEach(c=>{if(c.name==="Sam Ortiz")c.stage="Met"});
@@ -529,6 +530,7 @@ const STAGES=[["New","In the directory; we haven't had a real conversation with 
   ["Met","We've had a real conversation with someone there: a meeting, call, coffee or talk at an event"],
   ["Presented","We've formally shown them our work: a portfolio meeting, lunch & learn or site tour"],
   ["Bid together","They've brought us in to price or bid one of their projects"],
+  ["Built together","We've built one of their projects with them (just one so far)"],
   ["Repeat partner","We've built one of their projects and they've brought us another"]];
 const STAGE_NAMES=STAGES.map(s=>s[0]);
 const fKey=f=>firmKey(f).toLowerCase().replace(/\s+/g," ");

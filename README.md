@@ -26,7 +26,7 @@ types their name. No password is stored in this repo.
   contact with the people on it once its date has passed.
 - **Directory:** search, filter, mark priority with ☆, edit, log a contact. Shows each person's firm stage.
 - **Firms:** everyone grouped by firm, with the firm's relationship stage (New → Met → Presented → Bid
-  together → Repeat partner), last contact with anyone there, open follow-ups and shared projects. Set
+  together → Built together → Repeat partner), last contact with anyone there, open follow-ups and shared projects. Set
   the stage right in the list; every change is kept in the firm's stage history. Click a firm to see its
   people.
 - **Export CSV** downloads the whole directory with last-contact dates.
