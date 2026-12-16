@@ -51,7 +51,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 h1{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,4vw,36px);line-height:1.05;margin:2px 0 4px;text-wrap:balance}
 h2{font-family:var(--f-display);font-weight:700;font-size:22px;margin:0}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-select,input[type=text],input[type=email],input[type=date],input[type=number],input[type=search],input[type=url],input[type=tel],textarea{
+select,input[type=text],input[type=password],input[type=email],input[type=date],input[type=number],input[type=search],input[type=url],input[type=tel],textarea{
   background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-height:36px;max-width:100%}
 textarea{width:100%;min-height:70px;resize:vertical}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px;min-height:36px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
@@ -155,6 +155,14 @@ dialog::backdrop{background:rgba(37,41,40,.45)}
 #gate .mark{width:100%;height:8px;min-height:0;align-self:auto}
 #gate label{display:flex;flex-direction:column;gap:5px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
 #gate input{font-size:15px;text-transform:none;letter-spacing:0;font-weight:400}
+/* show/hide password: the eye button inside the password box */
+#gate .pw{position:relative;display:block}
+#gate .pw input{width:100%;box-sizing:border-box;padding-right:42px}
+#gate .pwEye{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+#gate .pwEye:hover{color:var(--ink)}
+#gate .pwEye:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#gate .pwEye .off,#gate .pwEye[aria-pressed=true] .on{display:none}
+#gate .pwEye[aria-pressed=true] .off{display:block}
 #gate .err{color:var(--bad);font-size:14px;min-height:1em;margin:0}
 /* calendar */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -256,12 +264,21 @@ tr.fu-done .fu-text{text-decoration:line-through;color:var(--muted);font-weight:
     <span class="mark" aria-hidden="true"></span>
     <div><div class="eyebrow">Bancroft Construction</div><h1>Business Development</h1></div>
     <label for="gName">Your name<input type="text" id="gName" autocomplete="name" placeholder="Shown on contacts you log" required></label>
-    <label for="gPass" id="gPassWrap">Password<input type="password" id="gPass" autocomplete="current-password"></label>
+    <label for="gPass" id="gPassWrap">Password<span class="pw"><input type="password" id="gPass" autocomplete="current-password"><button type="button" class="pwEye" aria-label="Show password" aria-pressed="false" title="Show password"><svg class="on" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg></button></span></label>
     <p class="hint" style="margin:0">The Business Development password (not the Jobsite Schedule's).</p>
     <p class="err" id="gErr" role="alert"></p>
     <button class="btn primary" type="submit" id="gGo">Sign in</button>
   </form>
 </div>
+<script>
+// Eye button: show or hide what's typed in the password box. Submitting the form hides it again.
+(function(){var bs=document.querySelectorAll(".pwEye");for(var k=0;k<bs.length;k++)(function(b){
+  var i=b.previousElementSibling,w=b.getAttribute("data-what")||"password";
+  function set(show){i.type=show?"text":"password";b.setAttribute("aria-pressed",show?"true":"false");var t=(show?"Hide ":"Show ")+w;b.setAttribute("aria-label",t);b.title=t}
+  b.addEventListener("click",function(e){e.preventDefault();var p=i.selectionStart,q=i.selectionEnd;set(i.type==="password");i.focus();try{i.setSelectionRange(p,q)}catch(x){}});
+  if(i.form)i.form.addEventListener("submit",function(){set(false)});
+})(bs[k])})();
+</script>
 
 <div class="app" id="app" hidden>
   <header class="top">
